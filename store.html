@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Online Store</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial;background:#f3f4f6;color:#111}
+.top{background:#111827;color:#fff;padding:16px;text-align:center;position:sticky;top:0}
+.top h1{margin:0;font-size:22px}.top p{margin:4px 0 0;opacity:.8;font-size:13px}
+.search{padding:12px}.search input{width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;font-size:16px}
+.grid{padding:0 12px 20px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#fff;border-radius:14px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.card h3{margin:0 0 6px;font-size:15px}.price{font-size:18px;font-weight:900;color:#111}
+.stock{font-size:13px;font-weight:700}.pos{color:#16a34a;font-weight:900}.neg{color:#dc2626;font-weight:900}
+.btn{margin-top:10px;width:100%;padding:10px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:800;font-size:14px}
+.out{background:#e5e7eb;color:#666}.msg{text-align:center;padding:30px;color:#666}
+@media(max-width:360px){.grid{grid-template-columns:1fr}}
+</style></head><body>
+<div class="top"><h1 id="shopName">Online Store</h1><p id="shopSub">Loading...</p></div>
+<div class="search"><input id="q" placeholder="Maal khojo... naam likho"></div>
+<div id="box" class="grid"></div><div id="msg" class="msg">Loading...</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig={apiKey:"AIzaSyDUnICL7IGgDxh2harYaN8w5rVgxcZvQ",authDomain:"minorsoft-a23d1.firebaseapp.com",projectId:"minorsoft-a23d1",storageBucket:"minorsoft-a23d1.firebasestorage.app",messagingSenderId:"86779254025",appId:"1:86779254025:web:b0b307eb729d5466672fd8",measurementId:"G-56CVR6166L"};
+firebase.initializeApp(firebaseConfig);
+const db=firebase.firestore();
+const uid=new URLSearchParams(location.search).get('u');
+let ALL=[];
+function N(v){let n=parseFloat(v);return isNaN(n)?0:n}
+function stockHTML(q){let v=N(q);return '<span class="'+(v<0?'neg':v>0?'pos':'')+'">'+(q||0)+'</span>'}
+function render(){
+ let s=document.getElementById('q').value.toLowerCase();
+ let list=ALL.filter(it=>!s||(it.name||'').toLowerCase().includes(s));
+ let box=document.getElementById('box');document.getElementById('msg').style.display=list.length?'none':'block';
+ document.getElementById('msg').innerText=list.length?'':'Is dukaan me abhi koi maal nahi hai';
+ box.innerHTML=list.map((it,i)=>{
+  let name=it.name||it.n||it.item||'Item';
+  let price=it.price||it.p||it.mrp||it.rate||0;
+  let stock=it.stock!=null?it.stock:(it.qty!=null?it.qty:(it.q!=null?it.q:0));
+  let img=it.img||it.image||'';
+  return '<div class="card">'+(img?'<img src="'+img+'" style="width:100%;height:110px;object-fit:cover;border-radius:10px;margin-bottom:8px">':'')+'<h3>'+name+'</h3><div class="price">₹'+price+'</div><div class="stock">Stock: '+stockHTML(stock)+'</div><button class="btn '+(N(stock)<=0?'out':'')+'" onclick="order('+i+')">'+(N(stock)<=0?'Out of Stock':'Order on WhatsApp')+'</button></div>';
+ }).join('');
+}
+function order(i){
+ let it=ALL[i];let name=it.name||'Item';let price=it.price||0;
+ let msg='Namaste! Mujhe ye chahiye:\n'+name+' - Rs '+price+'\nQty: 1';
+ window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+}
+document.getElementById('q').addEventListener('input',render);
+async function load(){
+ if(!uid){document.getElementById('msg').innerText='Link me ID nahi hai. Sahi link se kholo.';return}
+ try{
+  let snap=await db.collection('users').doc(uid).collection('data').doc('main').get();
+  if(!snap.exists){document.getElementById('msg').innerText='Dukaan nahi mili. Pehle App me maal save karo.';return}
+  let d=snap.data()||{};
+  document.getElementById('shopName').innerText=d.shop||'Online Store';
+  document.getElementById('shopSub').innerText='Online Store • Home Delivery';
+  ALL=d.items||[];
+  document.getElementById('msg').innerText='';
+  render();
+ }catch(e){document.getElementById('msg').innerText='Store khul nahi raha: '+e.message+' - Firebase Rules me Public Read ON karna hoga.'}
+}
+load();
+</script></body></html>
