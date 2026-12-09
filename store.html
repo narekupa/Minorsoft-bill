@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Online Store</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial;background:#fff;color:#111}
+.head{padding:18px 16px 10px;display:flex;justify-content:space-between;align-items:flex-start}
+.head h1{margin:0;font-size:30px;letter-spacing:.5px}.loc{color:#666;font-size:15px;margin-top:10px;display:flex;gap:6px;align-items:center}
+.logo{width:90px;height:90px;border-radius:50%;object-fit:cover}
+.btns{display:flex;gap:10px;padding:10px 16px}.btns a{flex:1;text-align:center;text-decoration:none;padding:12px;border-radius:10px;font-weight:700;font-size:15px;border:1.5px solid #0b6ed6;color:#0b6ed6}.btns a.green{border-color:#16a34a;color:#16a34a}
+.search{padding:14px 16px}.search input{width:100%;padding:14px 14px 14px 44px;border:0;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.08);font-size:16px;background:#fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="%23999" stroke-width="2"/><path d="M20 20l-4-4" stroke="%23999" stroke-width="2"/></svg>') no-repeat 14px center}
+.chip{margin:0 16px;display:inline-block;padding:8px 22px;border-radius:20px;border:1.5px solid #e11d48;color:#b91c1c;font-weight:800;background:#fff1f2}
+.list{padding:14px 16px 90px}.item{display:flex;gap:14px;padding:16px 0;border-bottom:1px solid #f0f0f0;align-items:flex-start}
+.item img{width:110px;height:110px;object-fit:cover;border-radius:12px;background:#f3f3f3}
+.item .info{flex:1}.item h3{margin:0;font-size:19px;font-weight:600;text-transform:uppercase}
+.code{color:#888;font-size:13px;margin:4px 0 10px}.code b{color:#333;font-weight:600}
+.price{font-size:21px;font-weight:900}.unit{color:#888;font-size:13px}
+.add{border:1.5px solid #0b6ed6;color:#0b6ed6;background:#fff;border-radius:20px;padding:8px 22px;font-weight:800;font-size:16px;white-space:nowrap}
+.qtybox{display:flex;align-items:center;gap:10px;border:1.5px solid #0b6ed6;border-radius:20px;padding:4px 8px}.qtybox button{width:28px;height:28px;border-radius:50%;border:0;background:#0b6ed6;color:#fff;font-size:18px;font-weight:900}.qtybox b{font-size:16px}
+.stock{font-size:12px;font-weight:700;margin-top:4px}.pos{color:#16a34a}.neg{color:#dc2626}
+.cartbar{position:fixed;left:0;right:0;bottom:0;background:#16a34a;color:#fff;padding:14px 16px;display:none;justify-content:space-between;align-items:center;font-weight:800;font-size:16px}
+.cartbar button{background:#fff;color:#16a34a;border:0;padding:8px 18px;border-radius:20px;font-weight:900}
+.msg{text-align:center;padding:30px;color:#666}
+</style></head><body>
+<div class="head"><div><h1 id="shopName">MINORSOFT</h1><div class="loc">📍 <span id="shopAddr">KOTRA RAIGARH</span></div></div><img id="shopLogo" class="logo" style="display:none"></div>
+<div class="btns"><a id="callBtn" href="tel:">📞 Call Store</a><a id="waBtn" class="green" href="#" target="_blank">💬 Send Whatsapp</a></div>
+<div class="search"><input id="q" placeholder="Search for an item"></div>
+<div><span class="chip">All</span></div>
+<div id="box" class="list"></div><div id="msg" class="msg">Loading...</div>
+<div id="cartbar" class="cartbar"><span id="cartTxt"></span><button onclick="checkout()">View Cart →</button></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig={apiKey:"AIzaSyDUnICL7IGgDxh2harYaN8w5rVgxcZvQ",authDomain:"minorsoft-a23d1.firebaseapp.com",projectId:"minorsoft-a23d1",storageBucket:"minorsoft-a23d1.firebasestorage.app",messagingSenderId:"86779254025",appId:"1:86779254025:web:b0b307eb729d5466672fd8",measurementId:"G-56CVR6166L"};
+firebase.initializeApp(firebaseConfig);const db=firebase.firestore();
+const uid=new URLSearchParams(location.search).get('u');
+let ALL=[],CART={},SHOP={},PHONE='';
+function N(v){let n=parseFloat(v);return isNaN(n)?0:n}
+function getName(it){return it.name||it.n||it.item||it.itemName||'Item'}
+function getPrice(it){let v=it.price;if(v==null||v=='')v=it.sale;if(v==null||v=='')v=it.sell;if(v==null||v=='')v=it.salePrice;if(v==null||v=='')v=it.selling;if(v==null||v=='')v=it.sPrice;if(v==null||v=='')v=it.sp;if(v==null||v=='')v=it.mrp;if(v==null||v=='')v=it.rate;if(v==null||v=='')v=it.p;if(v==null||v=='')v=it.amount;return N(v)}
+function getCode(it){return it.code||it.barcode||it.itemCode||it.sku||it.id||it.bar||''}
+function getStock(it){if(it.stock!=null)return it.stock;if(it.qty!=null)return it.qty;if(it.q!=null)return it.q;if(it.quantity!=null)return it.quantity;return 0}
+function getImg(it){return it.img||it.image||it.photo||it.pic||it.url||''}
+function getUnit(it){return it.unit||it.u||'Pcs'}
+function stockHTML(q){let v=N(q);return '<span class="'+(v<0?'neg':v>0?'pos':'')+'">'+(q||0)+'</span>'}
+function render(){
+ let s=document.getElementById('q').value.toLowerCase();
+ let list=ALL.filter(it=>!s||getName(it).toLowerCase().includes(s)||String(getCode(it)).includes(s));
+ let box=document.getElementById('box');document.getElementById('msg').style.display=list.length?'none':'block';
+ document.getElementById('msg').innerText=list.length?'':'Is dukaan me abhi koi maal nahi hai';
+ box.innerHTML=list.map(it=>{
+  let idx=ALL.indexOf(it);let name=getName(it);let price=getPrice(it);let code=getCode(it);let stock=getStock(it);let img=getImg(it);let qty=CART[idx]||0;
+  let btn=qty==0?'<button class="add" onclick="add('+idx+',1)">+Add</button>':'<div class="qtybox"><button onclick="add('+idx+',-1)">-</button><b>'+qty+'</b><button onclick="add('+idx+',1)">+</button></div>';
+  return '<div class="item">'+(img?'<img src="'+img+'">':'<div style="width:110px;height:110px;background:#f3f3f3;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:30px">📦</div>')+'<div class="info"><h3>'+name+'</h3><div class="code">ITEM CODE : <b>'+(code||'-')+'</b></div><div class="price">₹ '+price+'</div><div class="unit">per '+getUnit(it)+'</div><div class="stock">Stock: '+stockHTML(stock)+'</div></div>'+btn+'</div>';
+ }).join('');
+ updateCart();
+}
+function add(idx,d){CART[idx]=(CART[idx]||0)+d;if(CART[idx]<=0)delete CART[idx];render()}
+function updateCart(){let c=0,t=0;for(let k in CART){c+=CART[k];t+=CART[k]*getPrice(ALL[k])}let bar=document.getElementById('cartbar');bar.style.display=c?'flex':'none';document.getElementById('cartTxt').innerText=c+' items • ₹ '+t}
+function checkout(){
+ let txt='Namaste! Mujhe ye order chahiye:\n\n';let t=0;
+ for(let k in CART){let it=ALL[k];let p=getPrice(it);t+=CART[k]*p;txt+=getName(it)+' x '+CART[k]+' = ₹ '+(CART[k]*p)+'\n'}
+ txt+='\nTotal: ₹ '+t;
+ let link=PHONE?'https://wa.me/91'+PHONE.replace(/[^0-9]/g,'').slice(-10)+'?text='+encodeURIComponent(txt):'https://wa.me/?text='+encodeURIComponent(txt);
+ window.open(link,'_blank');
+}
+document.getElementById('q').addEventListener('input',render);
+async function load(){
+ if(!uid){document.getElementById('msg').innerText='Link me ID nahi hai';return}
+ try{
+  let snap=await db.collection('users').doc(uid).collection('data').doc('main').get();
+  if(!snap.exists){document.getElementById('msg').innerText='Dukaan nahi mili';return}
+  let d=snap.data()||{};SHOP=d.shop||{};
+  let shopName=typeof SHOP==='string'?SHOP:(SHOP.name||SHOP.shopName||'MINORSOFT');
+  let addr=typeof SHOP==='object'?(SHOP.address||SHOP.addr||SHOP.location||'KOTRA RAIGARH'):'KOTRA RAIGARH';
+  let phone=typeof SHOP==='object'?(SHOP.phone||SHOP.mobile||SHOP.shopPhone||d.phone||''):'';PHONE=phone;
+  let logo=typeof SHOP==='object'?(SHOP.logo||SHOP.img||''):''; 
+  document.getElementById('shopName').innerText=shopName;document.getElementById('shopAddr').innerText=addr;
+  if(logo){let l=document.getElementById('shopLogo');l.src=logo;l.style.display='block'}
+  if(phone){document.getElementById('callBtn').href='tel:'+phone;document.getElementById('waBtn').href='https://wa.me/91'+phone.replace(/[^0-9]/g,'').slice(-10)+'?text='+encodeURIComponent('Namaste! Mujhe order karna hai')}
+  ALL=d.items||[];document.getElementById('msg').innerText='';render();
+ }catch(e){document.getElementById('msg').innerText='Error: '+e.message}
+}
+load();
+</script></body></html>
