@@ -1,0 +1,46 @@
+<script>
+async function shareHistoryPDF(idx){
+  let b=bills[idx]; if(!b)return alert('Bill nahi mila');
+  let rows=(b.items||[]).map((it,i)=>'<tr><td>'+(i+1)+'</td><td style="text-align:left">'+it.name+'</td><td>'+it.qty+' '+(it.unit||'')+'</td><td>'+it.rate+'</td><td><b>'+it.total+'</b></td></tr>').join('');
+  let d=document.createElement('div');
+  d.style.cssText='position:fixed;left:-9999px;top:0;width:794px;background:#fff;padding:28px;font-family:Arial;color:#111';
+  d.innerHTML='<h1 style="text-align:center;margin:0;color:#ff6b00">'+savedShop+'</h1>'
+    +'<p><b>'+b.no+'</b> | '+b.date+'<br><b>Customer:</b> '+(b.party||b.cust||'CASH CUSTOMER')+'</p>'
+    +'<table style="width:100%;border-collapse:collapse;font-size:18px;text-align:center">'
+    +'<tr style="background:#ff6b00;color:#fff"><th>#</th><th style="text-align:left">Item</th><th>Qty</th><th>Rate</th><th>Amt</th></tr>'
+    +rows+'</table>'
+    +'<p style="font-size:19px"><b>Total: ₹'+b.total+' | Paid: ₹'+(b.paid||0)+' | Udhaar: ₹'+(b.bal||0)+'</b></p>'
+    +'<p style="text-align:center">Dhanyavad! Phir Aaiye!</p>';
+  document.body.appendChild(d);
+  try{
+    let canvas=await html2canvas(d,{scale:2,backgroundColor:'#ffffff'});
+    let pdf=new window.jspdf.jsPDF('p','mm','a4');
+    pdf.addImage(canvas.toDataURL('image/jpeg',0.95),'JPEG',0,0,210,canvas.height*210/canvas.width);
+    let blob=pdf.output('blob');
+    let file=new File([blob],'Bill-'+b.no+'.pdf',{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:'Bill '+b.no});
+    }else{
+      let a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
+      alert('PDF download ho gaya, WhatsApp me attach karke bhej do');
+    }
+  }catch(e){alert('PDF nahi bana: '+e.message)}
+  d.remove();
+}
+function addHistoryPDFButtons(){
+  document.querySelectorAll('#sellHistoryList button').forEach(btn=>{
+    if(btn.textContent.trim()!=='WhatsApp')return;
+    if(btn.nextSibling&&btn.nextSibling.textContent==='📄 PDF')return;
+    let m=(btn.getAttribute('onclick')||'').match(/\d+/);
+    if(!m)return;
+    let p=document.createElement('button');
+    p.textContent='📄 PDF';
+    p.style.cssText='background:#dc2626;color:#fff;border:none;padding:10px 14px;border-radius:10px;font-weight:800';
+    p.onclick=()=>shareHistoryPDF(+m[0]);
+    btn.after(p);
+  });
+}
+new MutationObserver(addHistoryPDFButtons).observe(document.getElementById('sellHistoryList'),{childList:true,subtree:true});
+addHistoryPDFButtons();
+</script>
